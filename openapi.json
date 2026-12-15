@@ -1,0 +1,53 @@
+{
+  "routes": {
+    "options": {
+      "summary": "Pay Links options"
+    },
+    "rate": {
+      "summary": "Pay Links rate"
+    },
+    "provider": {
+      "summary": "Pay Links provider"
+    },
+    "rotate": {
+      "summary": "Pay Links rotate"
+    },
+    "reset": {
+      "summary": "Pay Links reset"
+    },
+    "links": {
+      "summary": "Pay Links links"
+    },
+    "create-link": {
+      "summary": "Pay Links create link"
+    },
+    "display": {
+      "summary": "Pay Links display"
+    },
+    "read-link": {
+      "summary": "Pay Links read link"
+    },
+    "update-link": {
+      "summary": "Pay Links update link"
+    },
+    "delete-link": {
+      "summary": "Pay Links delete link"
+    },
+    "pay-callback": {
+      "summary": "Pay Links pay callback",
+      "x-lnbits-local-lnurl": true
+    },
+    "pay-info": {
+      "summary": "Pay Links pay info",
+      "x-lnbits-local-lnurl": true
+    },
+    "address": {
+      "summary": "Pay Links address",
+      "x-lnbits-local-lnurl": true
+    },
+    "short-link": {
+      "summary": "Pay Links short link",
+      "x-lnbits-local-lnurl": true
+    }
+  }
+}
