@@ -136,13 +136,15 @@ impl Link {
         link.lnurl()?;
         Ok(link)
     }
-    pub fn url(&self) -> String {
-        let origin = if self.domain.is_empty() {
+    pub fn external_origin(&self) -> String {
+        if self.domain.is_empty() {
             self.origin.clone()
         } else {
             format!("https://{}", self.domain)
-        };
-        format!("{origin}{API}/lnurl/{}", self.id)
+        }
+    }
+    pub fn url(&self) -> String {
+        format!("{}{API}/lnurl/{}", self.external_origin(), self.id)
     }
     pub fn lnurl(&self) -> Result<String> {
         bech32::encode::<bech32::Bech32>(
@@ -237,7 +239,7 @@ impl Link {
 impl Session {
     pub fn row(&self) -> Value {
         json!({"id":self.id,"wallet":self.wallet,"link_id":self.link_id,"data":json!(self).to_string(),
-        "state":self.state,"created_at":self.created_at})
+        "state":self.state,"created_at":self.created_at,"checked_at":self.created_at})
     }
     pub fn verify(&self, event: &Value) -> Result<()> {
         if self.payment_hash.is_empty()

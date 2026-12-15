@@ -58,7 +58,7 @@ pub fn delete_link(v: Value) -> Result {
     Ok(json!({"success":true,"message":"Deleted Pay link"}))
 }
 pub fn address(mut v: Value) -> Result {
-    let name = required(&v, "username", 210)?;
+    let name = required(&v, "address_name", 210)?;
     let alias: Value = get("aliases", name)?;
     v["link_id"] = alias["link_id"].clone();
     pay_info(v)
@@ -112,6 +112,7 @@ pub fn pay_callback(v: Value) -> Result {
         }
         signer = delivery::public_key()?;
         let zap = zap::Request::verify(raw, amount, &signer)?;
+        zap.check_link(&l)?;
         id = zap::digest(&format!("{}:{}", l.id, zap.id));
         if exists_in("sessions", &id, None) {
             return Err("This zap was already requested.");
@@ -181,7 +182,12 @@ pub fn record_payment(event: Value) -> Result {
 }
 pub fn reconcile(_: Value) -> Result {
     let mut processed = 0;
-    for row in page("sessions", json!({"state":"pending"}), 15, 0)? {
+    let time = now();
+    for mut row in page("sessions", json!({"state":"pending"}), 15, 0)? {
+        // A missing invoice or a full queue must not indefinitely block
+        // later sessions. Move each check to the back before calling the host.
+        row["checked_at"] = json!(time);
+        set("sessions", &row)?;
         let mut session: Session = parsed(&row)?;
         if settle(&mut session)? {
             processed += 1;
@@ -211,6 +217,7 @@ fn settle(s: &mut Session) -> Result<bool> {
         delivery::enqueue("payment", json!(s))?;
     }
     s.state = "paid".into();
+    s.hook = Hook::default();
     set("sessions", &s.row())?;
     Ok(true)
 }

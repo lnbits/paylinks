@@ -1,7 +1,7 @@
 use crate::{
     Result,
     lnbits::extension::nostr,
-    model::{Session, validate_url},
+    model::{API, Link, Session, validate_url},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -84,6 +84,27 @@ impl Request {
             return Err("Invalid zap signature.");
         }
         Ok(event)
+    }
+    pub fn check_link(&self, link: &Link) -> Result<()> {
+        let Some(tag) = self.tags.iter().find(|t| t[0] == "lnurl") else {
+            return Ok(());
+        };
+        let (prefix, bytes) = bech32::decode(&tag[1]).map_err(|_| "Invalid zap LNURL.")?;
+        let url = std::str::from_utf8(&bytes).map_err(|_| "Invalid zap LNURL.")?;
+        if prefix.as_str().eq_ignore_ascii_case("lnurl")
+            && [link.external_origin(), link.origin.clone()]
+                .iter()
+                .any(|origin| {
+                    url == format!("{origin}{API}/lnurl/{}", link.id)
+                        || url == format!("{origin}{API}/{}", link.id)
+                        || !link.username.is_empty()
+                            && url == format!("{origin}/.well-known/lnurlp/{}", link.username)
+                })
+        {
+            Ok(())
+        } else {
+            Err("Wrong zap LNURL.")
+        }
     }
     pub fn receipt(&self, bolt11: &str, raw: &str, time: u64) -> Value {
         let mut tags: Vec<_> = self

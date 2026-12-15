@@ -128,3 +128,78 @@ fn invalid_invoices() {
         assert!(!zap::matches_description(invoice, "meta"));
     }
 }
+
+#[test]
+fn signed_link_binding() {
+    let l = parse(data()).unwrap();
+    let mut request = zap::Request::parse(&zapdata().to_string(), 21000, "provider").unwrap();
+    request
+        .tags
+        .push(vec!["lnurl".into(), l.lnurl().unwrap().to_uppercase()]);
+    request.check_link(&l).unwrap();
+    let mut other = l;
+    other.id = "unrelated".to_owned();
+    assert!(request.check_link(&other).is_err());
+}
+#[test]
+fn settlement_binding_and_projection() {
+    let session = Session {
+        id: "session".into(),
+        link_id: "link".into(),
+        wallet: "wallet".into(),
+        state: "pending".into(),
+        amount: 21000,
+        created_at: 42,
+        comment: None,
+        webhook_data: None,
+        hook: Hook::default(),
+        nostr: None,
+        signer: String::new(),
+        description: "Coffee".into(),
+        payment_hash: "hash".into(),
+        bolt11: "pr".into(),
+        expires_at: 4000,
+    };
+    let restored: Session = parsed(&session.row()).unwrap();
+    let event = json!({"extension":"paylinks","walletId":"wallet","paymentHash":"hash","amount":21000,
+    "status":"success","pending":false,"bolt11":"pr","extra":{"source_id":"session"}});
+    restored.verify(&event).unwrap();
+    for (field, value) in [
+        ("extra", json!({"source_id":"other"})),
+        ("walletId", json!("unknown")),
+        ("extension", json!("another")),
+        ("paymentHash", json!("wrong")),
+        ("amount", json!(-21000)),
+        ("amount", json!(21001)),
+        ("status", json!("failed")),
+        ("pending", json!(true)),
+        ("bolt11", json!("different")),
+    ] {
+        let mut bad = event.clone();
+        bad[field] = value;
+        assert!(restored.verify(&bad).is_err());
+    }
+}
+
+#[test]
+fn edit_keeps_hidden_headers_until_explicit_replacement() {
+    let mut d = data();
+    d["webhook_url"] = json!("https://hooks.example/paid");
+    d["webhook_headers"] = json!("{\"Authorization\":\"secret\"}");
+    let configured = parse(d).unwrap();
+    let retained = Link::parse(&data(), Some(&configured), "link".into(), 2).unwrap();
+    assert_eq!(retained.hook.headers["Authorization"], "secret");
+    let mut edited = data();
+    edited["webhook_url"] = json!("https://other.example/paid");
+    let replaced = Link::parse(&edited, Some(&retained), "link".into(), 3).unwrap();
+    assert!(replaced.hook.headers.is_empty());
+    assert_eq!(replaced.created_at, 1);
+    edited["webhook_url"] = json!("");
+    assert!(
+        Link::parse(&edited, Some(&retained), "link".into(), 3)
+            .unwrap()
+            .hook
+            .url
+            .is_empty()
+    );
+}

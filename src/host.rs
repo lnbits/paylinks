@@ -166,7 +166,12 @@ pub fn page(table: &str, filters: Value, limit: u32, offset: u32) -> Result<Vec<
         filters_json: filters.to_string(),
         search: String::new(),
         search_fields: vec![],
-        sort_by: "created_at".into(),
+        sort_by: if table == "sessions" {
+            "checked_at"
+        } else {
+            "created_at"
+        }
+        .into(),
         descending: false,
         limit,
         offset,

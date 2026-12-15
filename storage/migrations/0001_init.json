@@ -76,6 +76,10 @@
         {
           "name": "created_at",
           "type": "integer"
+        },
+        {
+          "name": "checked_at",
+          "type": "integer"
         }
       ]
     },

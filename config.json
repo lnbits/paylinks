@@ -312,11 +312,11 @@
       "auth": "public",
       "response_mode": "http",
       "path_params": {
-        "username": "username"
+        "username": "address_name"
       },
       "ownerContext": {
         "table": "aliases",
-        "idParam": "username"
+        "idParam": "address_name"
       }
     },
     {
