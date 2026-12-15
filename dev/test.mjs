@@ -172,27 +172,19 @@ try {
               await page.goto(url.replace('/link/', '/print/'))
               step = 'print'
               await button('Print QR').click()
-              await page.getByText('Print QR labels (1)?').waitFor()
+              await page.getByText('Print document?').waitFor()
               await button('OK', page).click()
               const preview = page.frameLocator(
-                'iframe[title="QR label print preview"]'
+                'iframe[title="Extension print preview"]'
               )
-              await preview.locator('svg').waitFor()
-              const printed = await preview
-                .locator('svg')
-                .evaluate(node => new XMLSerializer().serializeToString(node))
-              const proof = await context.newPage()
-              const source =
-                'data:image/svg+xml;base64,' +
-                Buffer.from(printed).toString('base64')
-              await proof.setContent(
-                '<img width="720" height="720" src="' + source + '">'
-              )
+              const source = await preview.locator('img').getAttribute('src')
+              const png = 'data:image/png;base64,'
+              assert.ok(source.startsWith(png))
               assert.ok(
-                (await decode(await proof.locator('img').screenshot())) ===
-                  payload
+                (await decode(
+                  Buffer.from(source.slice(png.length), 'base64')
+                )) === payload
               )
-              await proof.close()
             }
             assert.deepEqual(errors, [])
           }

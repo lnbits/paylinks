@@ -8,8 +8,33 @@ const error = e =>
     message: e.message || 'Request failed.'
   })
 const open = url => request({action: 'navigation.open_new_tab', url})
-const print = (qr, title) =>
-  request({action: 'ui.print_document', title, labels: [{title, qr}]})
+async function printPaymentCode(value) {
+  const root = document.createElement('div')
+  const image = document.createElement('img')
+  try {
+    Vue.render(
+      Vue.h(QrcodeVue.QrcodeCanvas, {
+        value,
+        size: 640,
+        margin: 4,
+        level: 'Q',
+        imageSettings: {src: printLogo, width: 72, height: 80, excavate: true}
+      }),
+      root
+    )
+    await root.querySelector('img').decode()
+    image.src = root.querySelector('canvas').toDataURL('image/png')
+  } finally {
+    Vue.render(null, root)
+  }
+  image.alt = 'Payment QR'
+  image.style.cssText =
+    'width: 100%; max-width: 450px; height: auto; margin: auto'
+  root.style.cssText = 'display: flex; height: 95vh; break-inside: avoid'
+  root.append(image)
+  return request({action: 'ui.print_document', html: root.outerHTML})
+}
+
 async function copy(value) {
   try {
     await Quasar.copyToClipboard(value)
@@ -41,7 +66,7 @@ const code = {
   methods: {
     copy,
     printCode() {
-      return print(this.value, 'Pay Links')
+      return printPaymentCode(this.value)
     },
     saveImage() {
       const node = this.$el.querySelector('svg').cloneNode(true)

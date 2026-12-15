@@ -1,3 +1,4 @@
+const printLogo = 'data:image/png;base64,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'
 const adminView = (()=>{
 const { resolveComponent: _resolveComponent, createVNode: _createVNode, withCtx: _withCtx, toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, createBlock: _createBlock, createCommentVNode: _createCommentVNode, resolveDirective: _resolveDirective, withDirectives: _withDirectives } = Vue
 
@@ -1277,8 +1278,33 @@ const error = e =>
     message: e.message || 'Request failed.'
   })
 const open = url => request({action: 'navigation.open_new_tab', url})
-const print = (qr, title) =>
-  request({action: 'ui.print_document', title, labels: [{title, qr}]})
+async function printPaymentCode(value) {
+  const root = document.createElement('div')
+  const image = document.createElement('img')
+  try {
+    Vue.render(
+      Vue.h(QrcodeVue.QrcodeCanvas, {
+        value,
+        size: 640,
+        margin: 4,
+        level: 'Q',
+        imageSettings: {src: printLogo, width: 72, height: 80, excavate: true}
+      }),
+      root
+    )
+    await root.querySelector('img').decode()
+    image.src = root.querySelector('canvas').toDataURL('image/png')
+  } finally {
+    Vue.render(null, root)
+  }
+  image.alt = 'Payment QR'
+  image.style.cssText =
+    'width: 100%; max-width: 450px; height: auto; margin: auto'
+  root.style.cssText = 'display: flex; height: 95vh; break-inside: avoid'
+  root.append(image)
+  return request({action: 'ui.print_document', html: root.outerHTML})
+}
+
 async function copy(value) {
   try {
     await Quasar.copyToClipboard(value)
@@ -1310,7 +1336,7 @@ const code = {
   methods: {
     copy,
     printCode() {
-      return print(this.value, 'Pay Links')
+      return printPaymentCode(this.value)
     },
     saveImage() {
       const node = this.$el.querySelector('svg').cloneNode(true)

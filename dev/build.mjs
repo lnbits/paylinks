@@ -2,7 +2,8 @@ import {compile} from '@vue/compiler-dom'
 import {readFileSync, writeFileSync} from 'node:fs'
 
 const read = path => readFileSync(path, 'utf8')
-let source = ''
+const logo = readFileSync('static/assets/qr-logo.png', 'base64')
+let source = "const printLogo = 'data:image/png;base64," + logo + "'\n"
 for (const name of ['admin', 'public', 'code']) {
   const {code} = compile(read('dev/templates/' + name + '.html'), {
     mode: 'function',
