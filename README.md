@@ -2,7 +2,17 @@
 
 A Rust WASM migration of **[LNURLp by LNbits](https://github.com/lnbits/lnurlp/tree/25b9ee9455bc635ba642bd40f6e9a4b01c9c3217)**. A reusable Lightning QR can receive a fixed amount or a range, with fiat conversion, payer comments, success messages and URLs, payment webhooks, Lightning addresses and NIP-57 zap receipts.
 
-**Local development build. Publication is on hold.** Requires [LNbits dev e3a66e8035a8708cae1614312dadfe57cd26d21e](https://github.com/lnbits/lnbits/tree/e3a66e8035a8708cae1614312dadfe57cd26d21e). The numeric manifest value reflects the development tree's version. Released LNbits 1.7.1 lacks storage transactions and `wallet.invoice_status`. No released minimum has been verified. See [host limitations and reproductions](HOST.md) before testing.
+**Unreleased development preview.** Requires [LNbits dev e3a66e8035a8708cae1614312dadfe57cd26d21e](https://github.com/lnbits/lnbits/tree/e3a66e8035a8708cae1614312dadfe57cd26d21e). The numeric manifest value reflects the development tree's version. Released LNbits 1.7.1 lacks storage transactions and `wallet.invoice_status`. No released minimum has been verified.
+
+## Missing features
+
+- **Merchant self-service.** Regular merchants cannot enable Pay Links on their own. Outbound WebSockets for zap receipts require an admin-only extension, even for merchants who disable zaps. An administrator can grant individual accounts access without giving them server administrator privileges.
+- **Private webhooks.** The WASM host rejects HTTP, LAN and loopback destinations even with a core callback exception. Use an explicitly approved public HTTPS origin. Tests verified delivery to a simulated receiver and rejection of an unapproved origin.
+- **Lightning address lookup on the same LNbits instance.** Its internal resolver skips nginx and cannot route `/.well-known/lnurlp/{name}` to Pay Links. Use a direct LNURL locally. External wallets can use Lightning addresses through the tested [nginx rule](deploy/paylinks.conf) on a dedicated domain.
+
+See [host limitations and reproductions](HOST.md) for the test results. Zap delivery requires public WSS relays. Tests simulated the relay and NFC writer. Physical NFC access remains unverified.
+
+## Screenshots
 
 ![Merchant pay links](screenshots/paylinks-1440-light-admin.png)
 
@@ -90,7 +100,7 @@ Compare the 24 synthetic screenshots under `dist/` for the Python source and mig
 
 ## Release procedure
 
-Keep this development build local pending the decisions in [HOST.md](HOST.md). After parity and main CI pass, tag the exact verified commit with the manifest version prefixed by `v`. The tag workflow verifies the same ZIP in the manager and browser, transfers it with `SHA256SUMS` to the release job, checks the digest and publishes the files. Verify a fresh anonymous download against that digest. Only register a release once its minimum core version can be represented accurately.
+Releases are on hold while the [host limitations](HOST.md) remain. After feature parity and main CI pass, tag the exact verified commit with the manifest version prefixed by `v`. The tag workflow verifies the same ZIP in the manager and browser, transfers it with `SHA256SUMS` to the release job, checks the digest and publishes the files. Verify a fresh anonymous download against that digest. Only register a release once its minimum core version can be represented accurately.
 
 ## Attribution
 
