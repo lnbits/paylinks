@@ -123,6 +123,17 @@ def zap(provider, amount="21000", relay=RELAY):
     return json.dumps(event.to_dict())
 
 
+def address_response(direct):
+    # Core serializes defaults for optional LUD fields on the standard route.
+    return {
+        "payerData": None,
+        "commentAllowed": None,
+        "allowsNostr": None,
+        "nostrPubkey": None,
+        **direct,
+    }
+
+
 async def local_address(owner, base):
     """Prove the in-process well-known routing boundary with only the WASM ZIP installed."""
     wallet = accepted(await owner.get("/api/v1/auth"))["wallets"][0]
@@ -141,12 +152,13 @@ async def local_address(owner, base):
         )
         standard = base + "/.well-known/lnurlp/paylinkscheck"
         external = accepted(await owner.get(standard))
-        # Core serializes defaults for optional LUD fields on the standard route.
-        assert direct["callback"].endswith("/" + link["id"])
-        assert all(external[k] == value for k, value in direct.items())
+        assert direct["callback"] == f"{base}{EXT}/lnurl/cb/{link['id']}"
+        assert external == address_response(direct)
         internal = await resolver.request_lnurl_json(standard)
         assert internal == external
-        assert json.loads(internal["metadata"])[1][1] == "paylinkscheck@" + base.split("//")[1]
+        assert json.loads(internal["metadata"])[1][1] == (
+            "paylinkscheck@" + base.split("//")[1]
+        )
         print(
             "PASS native external and same-instance Lightning address resolution",
             flush=True,
@@ -261,15 +273,15 @@ async def exercise(owner, base, original):
             }
         )
         info = accepted(await public.get("/.well-known/lnurlp/coffee"))
-        raw = accepted(await public.get(link["url"]))
-        assert all(info[k] == value for k, value in raw.items())
+        direct = accepted(await public.get(link["url"]))
+        assert info == address_response(direct)
         assert info == accepted(
             await public.get(
                 "/.well-known/lnurlp/coffee?username=spoof&address_name=other"
             )
         )
-        assert raw == await resolver.request_lnurl_json(link["url"])
-        assert raw == accepted(await public.get(EXT + "/" + link["id"]))
+        assert direct == await resolver.request_lnurl_json(link["url"])
+        assert direct == accepted(await public.get(EXT + "/" + link["id"]))
         assert info["allowsNostr"] and info["nostrPubkey"] == provider
         assert info["minSendable"] == 10000 and info["maxSendable"] == 100000
         assert json.loads(info["metadata"])[1][1] == "coffee@" + base.split("//")[1]

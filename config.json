@@ -452,7 +452,7 @@
     "payments",
     "merchant"
   ],
-  "warning": "Requires LNbits dev a77b1dcedbff4c97b641d0af1b3d13457e35d28a. Released 1.7.1 lacks essential transaction and invoice status APIs. WSS relay access requires explicit merchant grants. See README for proxy routes and webhook origins.",
+  "warning": "Requires LNbits dev 8cb59c1 with native Lightning address routing. Selecting Pay Links can redirect existing wallet addresses in extension-first mode. WSS relay access requires explicit merchant grants. Approve public HTTPS webhook origins individually.",
   "admin_only": true,
   "openapi": "openapi.json",
   "schedules": [
