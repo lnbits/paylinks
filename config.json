@@ -4,7 +4,7 @@
   "short_description": "Receive Lightning payments with reusable LNURLs, Lightning addresses, webhooks and Nostr zaps.",
   "tile": "/ext-assets/paylinks/assets/icon.png",
   "version": "0.1.0",
-  "min_lnbits_version": "1.7.1",
+  "min_lnbits_version": "1.8.0-rc1",
   "extension_type": "wasm",
   "contributors": [
     {
@@ -309,6 +309,7 @@
       "method": "GET",
       "path": "/well-known/{username}",
       "export": "address",
+      "lightning_address_handler": true,
       "auth": "public",
       "response_mode": "http",
       "path_params": {
