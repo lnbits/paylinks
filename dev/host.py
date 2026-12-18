@@ -137,6 +137,7 @@ async def run_tests(base):
                 "source_repo": SOURCE,
                 "version": VERSION,
                 "permissions": release["permissions"],
+                "use_for_lightning_addresses": True,
             },
         )
         if response.is_error:
@@ -196,7 +197,7 @@ async def test_server(data):
         os.environ.update(
             HOST="127.0.0.1",
             PORT=str(port),
-            LNBITS_BASEURL=f"http://127.0.0.1:{port+1}",
+            LNBITS_BASEURL=base,
             LNBITS_BACKEND_WALLET_CLASS="FakeWallet",
             LNBITS_LOG_LEVEL="ERROR",
             LNBITS_ADMIN_UI="true",
@@ -255,12 +256,9 @@ async def test_server(data):
                         raise RuntimeError("Core failed to start")
                     await asyncio.sleep(0.05)
             from integration import providers
-            from proxy import serving_proxy
 
-            async with serving_proxy(base, port + 1, data) as visible, providers(
-                port + 2
-            ):
-                await run_tests(visible)
+            async with providers(port + 1):
+                await run_tests(base)
         finally:
             server.should_exit = True
             await asyncio.wait_for(serving, 15)

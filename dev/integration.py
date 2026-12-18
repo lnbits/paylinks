@@ -123,6 +123,17 @@ def zap(provider, amount="21000", relay=RELAY):
     return json.dumps(event.to_dict())
 
 
+def address_response(direct):
+    # Core serializes defaults for optional LUD fields on the standard route.
+    return {
+        "payerData": None,
+        "commentAllowed": None,
+        "allowsNostr": None,
+        "nostrPubkey": None,
+        **direct,
+    }
+
+
 async def local_address(owner, base):
     """Prove the in-process well-known routing boundary with only the WASM ZIP installed."""
     wallet = accepted(await owner.get("/api/v1/auth"))["wallets"][0]
@@ -140,12 +151,16 @@ async def local_address(owner, base):
             base + EXT + "/well-known/paylinkscheck"
         )
         standard = base + "/.well-known/lnurlp/paylinkscheck"
-        proxy = accepted(await owner.get(standard))
-        assert direct == proxy and proxy["callback"].endswith("/" + link["id"])
+        external = accepted(await owner.get(standard))
+        assert direct["callback"] == f"{base}{EXT}/lnurl/cb/{link['id']}"
+        assert external == address_response(direct)
         internal = await resolver.request_lnurl_json(standard)
-        assert internal.get("status") == "ERROR" and not internal.get("callback")
+        assert internal == external
+        assert json.loads(internal["metadata"])[1][1] == (
+            "paylinkscheck@" + base.split("//")[1]
+        )
         print(
-            "PASS external and direct local address, reproduced core-only well-known gap",
+            "PASS native external and same-instance Lightning address resolution",
             flush=True,
         )
     finally:
@@ -258,19 +273,20 @@ async def exercise(owner, base, original):
             }
         )
         info = accepted(await public.get("/.well-known/lnurlp/coffee"))
-        assert info == accepted(await public.get(link["url"]))
+        direct = accepted(await public.get(link["url"]))
+        assert info == address_response(direct)
         assert info == accepted(
             await public.get(
                 "/.well-known/lnurlp/coffee?username=spoof&address_name=other"
             )
         )
-        assert info == await resolver.request_lnurl_json(link["url"])
-        assert info == accepted(await public.get(EXT + "/" + link["id"]))
+        assert direct == await resolver.request_lnurl_json(link["url"])
+        assert direct == accepted(await public.get(EXT + "/" + link["id"]))
         assert info["allowsNostr"] and info["nostrPubkey"] == provider
         assert info["minSendable"] == 10000 and info["maxSendable"] == 100000
         assert json.loads(info["metadata"])[1][1] == "coffee@" + base.split("//")[1]
         print(
-            "PASS delegated merchant isolation, local LNURL and proxy address",
+            "PASS delegated merchant isolation, local LNURL and native address",
             flush=True,
         )
         callback = info["callback"]
@@ -512,9 +528,14 @@ async def recover(owner, guest, public, wallet, user, path, spec):
         success_url="https://shop.example/thanks",
     )
     accepted(await guest.put(path, json=update))
-    assert not (await public.get("/.well-known/lnurlp/coffee")).is_success
+    retired = accepted(await public.get("/.well-known/lnurlp/coffee"))
+    assert retired.get("status") == "ERROR" and "callback" not in retired
+    # Core dispatches the username only. Pass optional order data through the
+    # direct Pay Links endpoint, never through an untrusted alias override.
+    native = accepted(await public.get("/.well-known/lnurlp/tea"))
+    assert native["minSendable"] == native["maxSendable"] == 1250000
     info = accepted(
-        await public.get("/.well-known/lnurlp/tea", params={"webhook_data": "order 18"})
+        await public.get(EXT + "/well-known/tea", params={"webhook_data": "order 18"})
     )
     assert info["minSendable"] == info["maxSendable"] == 1250000
     assert "webhook_data=order" in info["callback"]
